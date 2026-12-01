@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rustls::ClientConfig;
 use rustls::crypto::aws_lc_rs;
 
+pub mod aia;
 mod no_certificate_verification;
 
 use no_certificate_verification::NoCertificateVerification;

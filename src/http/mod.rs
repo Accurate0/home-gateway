@@ -85,6 +85,12 @@ impl ReqwestOtelSpanBackend for TimeTrace {
 pub enum HttpCreationError {
     #[error("Request builder error has occurred: `{0}`")]
     ReqwestBuilderError(#[from] reqwest::Error),
+    #[error("tls configuration error: `{0}`")]
+    Tls(#[from] rustls::Error),
+}
+
+pub fn client_builder() -> Result<reqwest::ClientBuilder, HttpCreationError> {
+    Ok(reqwest::ClientBuilder::new().tls_backend_preconfigured(crate::tls::aia::client_config()?))
 }
 
 pub fn wrap_client_in_middleware_no_tracing(
@@ -100,7 +106,7 @@ pub fn get_traced_http_client(
     timeout: Duration,
 ) -> Result<ClientWithMiddleware, HttpCreationError> {
     Ok(
-        ClientBuilder::new(reqwest::ClientBuilder::new().timeout(timeout).build()?)
+        ClientBuilder::new(client_builder()?.timeout(timeout).build()?)
             .with(TracingMiddleware::<TimeTrace>::new())
             .build(),
     )

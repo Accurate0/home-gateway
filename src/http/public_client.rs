@@ -27,7 +27,7 @@ impl PublicHttpClient {
             }
         });
 
-        let client = reqwest::ClientBuilder::new()
+        let client = super::client_builder()?
             .timeout(timeout)
             .no_proxy()
             .dns_resolver(PublicResolver)
