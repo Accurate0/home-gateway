@@ -117,7 +117,7 @@ enum AdhocCommand {
 
 #[derive(Subcommand)]
 enum EinkCommand {
-    Screenshot,
+    Screenshot { id: String },
 }
 
 #[derive(Subcommand)]
@@ -426,9 +426,12 @@ async fn run(cli: &Cli) -> Result<()> {
         Command::Lua(command) => lua(&client, command, cli.json).await,
         Command::Push(command) => push(&client, command, cli.json).await,
         Command::Adhoc(command) => adhoc(&client, command, cli.json).await,
-        Command::Eink(EinkCommand::Screenshot) => {
+        Command::Eink(EinkCommand::Screenshot { id }) => {
             let data = client
-                .graphql("mutation { takeScreenshot }", json!({}))
+                .graphql(
+                    "mutation($id: IdOrAlias!) { homeEinkDisplay(id: $id) { takeScreenshot } }",
+                    json!({ "id": id }),
+                )
                 .await?;
             report(&data, cli.json, "screenshot requested")
         }
@@ -459,7 +462,7 @@ async fn adhoc(client: &Client, command: &AdhocCommand, as_json: bool) -> Result
         AdhocCommand::List => {
             let data = client
                 .graphql(
-                    "query { adhocTasks { id ordinal name flag completedAt durationMs pending checksumDrifted } }",
+                    "query { homeAdhocTasks { id ordinal name flag completedAt durationMs pending checksumDrifted } }",
                     json!({}),
                 )
                 .await?;
@@ -497,7 +500,7 @@ async fn adhoc(client: &Client, command: &AdhocCommand, as_json: bool) -> Result
         AdhocCommand::Cron => {
             let data = client
                 .graphql(
-                    "query { adhocCronTasks { id name schedule flag nextRunAt lastRunAt durationMs outcome } }",
+                    "query { homeAdhocCronTasks { id name schedule flag nextRunAt lastRunAt durationMs outcome } }",
                     json!({}),
                 )
                 .await?;
@@ -525,14 +528,14 @@ async fn adhoc(client: &Client, command: &AdhocCommand, as_json: bool) -> Result
         }
         AdhocCommand::RunPending => {
             let data = client
-                .graphql("mutation { runPendingAdhocTasks }", json!({}))
+                .graphql("mutation { homeRunPendingAdhocTasks }", json!({}))
                 .await?;
             report(&data, as_json, "running pending adhoc tasks")
         }
         AdhocCommand::Run { name } => {
             let data = client
                 .graphql(
-                    "mutation($name: String!) { runAdhocCronTask(name: $name) }",
+                    "mutation($name: String!) { homeRunAdhocCronTask(name: $name) }",
                     json!({ "name": name }),
                 )
                 .await?;
@@ -553,7 +556,7 @@ async fn synergy(client: &Client, command: &SynergyCommand, as_json: bool) -> Re
 async fn synergy_gaps(client: &Client, since: i64, interval: i64, as_json: bool) -> Result<()> {
     let data = client
         .graphql(
-            "query($input: EnergyGapsInput!) { energy { gaps(input: $input) { start end missingIntervals } } }",
+            "query($input: HomeEnergyGapsInput!) { homeEnergy { gaps(input: $input) { start end missingIntervals } } }",
             json!({ "input": { "since": since_timestamp(since), "intervalSeconds": interval } }),
         )
         .await?;
@@ -616,7 +619,7 @@ async fn synergy_upload(client: &Client, file: &Path, as_json: bool) -> Result<(
 async fn weather(client: &Client, location: &str, as_json: bool) -> Result<()> {
     let data = client
         .graphql(
-            "query($location: String!) { weather(input: { location: $location }) { forecast { days { dateTime emoji description min max uv } } } }",
+            "query($location: String!) { homeWeather(input: { location: $location }) { forecast { days { dateTime emoji description min max uv } } } }",
             json!({ "location": location }),
         )
         .await?;
@@ -756,7 +759,7 @@ async fn transperth(client: &Client, route: Option<&str>, as_json: bool) -> Resu
             let data = client
                 .graphql(
                     &format!(
-                        "query($id: String!) {{ transperth {{ route(id: $id) {{ {fields} }} }} }}"
+                        "query($id: String!) {{ homeTransperth {{ route(id: $id) {{ {fields} }} }} }}"
                     ),
                     json!({ "id": id }),
                 )
@@ -770,7 +773,7 @@ async fn transperth(client: &Client, route: Option<&str>, as_json: bool) -> Resu
         None => {
             let data = client
                 .graphql(
-                    &format!("query {{ transperth {{ routes {{ {fields} }} }} }}"),
+                    &format!("query {{ homeTransperth {{ routes {{ {fields} }} }} }}"),
                     json!({}),
                 )
                 .await?;
@@ -1037,7 +1040,7 @@ fn state(entity: &Value) -> String {
 }
 
 fn set_light_query(args: &LightSetArgs) -> Result<(String, Value)> {
-    let mut declarations = vec!["$id: String!".to_owned()];
+    let mut declarations = vec!["$id: IdOrAlias!".to_owned()];
     let mut selections = Vec::new();
     let mut variables = serde_json::Map::new();
 
@@ -1079,7 +1082,7 @@ fn set_light_query(args: &LightSetArgs) -> Result<(String, Value)> {
     }
 
     let query = format!(
-        "mutation({}) {{ light(id: $id) {{ {} }} }}",
+        "mutation({}) {{ homeLight(id: $id) {{ {} }} }}",
         declarations.join(", "),
         selections.join(" ")
     );
@@ -1092,7 +1095,7 @@ async fn light(client: &Client, command: &LightCommand, as_json: bool) -> Result
         LightCommand::On { id } => {
             client
                 .graphql(
-                    "mutation($id: String!) { homeLight(id: $id) { on } }",
+                    "mutation($id: IdOrAlias!) { homeLight(id: $id) { on } }",
                     json!({ "id": id }),
                 )
                 .await?
@@ -1100,7 +1103,7 @@ async fn light(client: &Client, command: &LightCommand, as_json: bool) -> Result
         LightCommand::Off { id } => {
             client
                 .graphql(
-                    "mutation($id: String!) { homeLight(id: $id) { off } }",
+                    "mutation($id: IdOrAlias!) { homeLight(id: $id) { off } }",
                     json!({ "id": id }),
                 )
                 .await?
@@ -1108,7 +1111,7 @@ async fn light(client: &Client, command: &LightCommand, as_json: bool) -> Result
         LightCommand::Toggle { id } => {
             client
                 .graphql(
-                    "mutation($id: String!) { homeLight(id: $id) { toggle } }",
+                    "mutation($id: IdOrAlias!) { homeLight(id: $id) { toggle } }",
                     json!({ "id": id }),
                 )
                 .await?
@@ -1781,13 +1784,13 @@ mod tests {
 
         let (query, variables) = set_light_query(&args).unwrap();
 
-        assert!(query.starts_with("mutation($id: String!, "));
+        assert!(query.starts_with("mutation($id: IdOrAlias!, "));
         assert!(query.contains("power: on"));
         assert!(
             query.contains("colourTemperature: setColourTemperature(input: $colourTemperature)")
         );
         assert_eq!(variables["colourTemperature"]["value"], 300);
-        assert_eq!(query.matches("light(id: $id)").count(), 1);
+        assert_eq!(query.matches("homeLight(id: $id)").count(), 1);
     }
 
     #[test]
