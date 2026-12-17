@@ -1,38 +1,60 @@
 local presence = test.load("endpoints/presence")
 
-local function webhook(triggers)
-	return { alarm = { name = "Anurag left", triggers = triggers }, timestamp = 1765900000000 }
+local function geofence(key)
+	return {
+		alarm = {
+			name = "Anurag left",
+			sources = {},
+			triggers = {
+				{
+					key = key or "admin_geolocation",
+					value = "6b2394e600f00f03e4000412",
+					device = "FAKE_MAC",
+					eventId = "testEventId",
+					timestamp = 1797497914660,
+				},
+			},
+		},
+		timestamp = 1797497914664,
+	}
 end
 
-local function stub(json_body)
-	request = { body = json.encode(json_body), json = json_body }
+local function stub(direction, body)
+	request = { query = { direction = direction }, body = json.encode(body), json = body }
 	workflow = { set_mode = test.spy() }
 end
 
 return {
-	["an exit trigger sets away"] = function()
-		stub(webhook({ { key = "geofence_exit", device = "UniFi User" } }))
+	["an exit sets away"] = function()
+		stub("exit", geofence())
 
 		test.eq(presence.protect(), { status = 200, body = { mode = "away" } })
 		test.eq(workflow.set_mode.calls, { { "away" } })
 	end,
 
-	["an entry trigger sets home"] = function()
-		stub(webhook({ { key = "geofence", value = "entry" } }))
+	["an entry sets home"] = function()
+		stub("entry", geofence())
 
 		test.eq(presence.protect(), { status = 200, body = { mode = "home" } })
 		test.eq(workflow.set_mode.calls, { { "home" } })
 	end,
 
-	["a trigger without a direction changes nothing"] = function()
-		stub(webhook({ { key = "geofence", device = "UniFi User" } }))
+	["an unknown direction changes nothing"] = function()
+		stub("sideways", geofence())
+
+		test.eq(presence.protect().status, 400)
+		test.eq(workflow.set_mode.calls, {})
+	end,
+
+	["an alarm without a geofence trigger changes nothing"] = function()
+		stub("exit", geofence("motion"))
 
 		test.eq(presence.protect().status, 422)
 		test.eq(workflow.set_mode.calls, {})
 	end,
 
 	["an empty body changes nothing"] = function()
-		request = { json = nil }
+		request = { query = { direction = "exit" } }
 		workflow = { set_mode = test.spy() }
 
 		test.eq(presence.protect().status, 422)
