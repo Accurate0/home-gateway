@@ -39,6 +39,13 @@ return {
 		test.eq(workflow.set_mode.calls, { { "home" } })
 	end,
 
+	["protect's arrival trigger sets home"] = function()
+		stub("entry", geofence("admin_home"))
+
+		test.eq(presence.protect(), { status = 200, body = { mode = "home" } })
+		test.eq(workflow.set_mode.calls, { { "home" } })
+	end,
+
 	["an unknown direction changes nothing"] = function()
 		stub("sideways", geofence())
 

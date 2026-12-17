@@ -1,6 +1,9 @@
 local presence = {}
 
-local GEOFENCE = "admin_geolocation"
+local GEOFENCE = {
+	admin_geolocation = true,
+	admin_home = true,
+}
 
 local MODES = {
 	exit = "away",
@@ -16,7 +19,7 @@ local function is_geofence(body)
 	end
 
 	for _, trigger in ipairs(triggers) do
-		if type(trigger) == "table" and trigger.key == GEOFENCE then
+		if type(trigger) == "table" and GEOFENCE[trigger.key] then
 			return true
 		end
 	end
