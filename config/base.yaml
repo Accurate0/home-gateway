@@ -84,6 +84,7 @@ lua:
   library: lua/lib
   workflows: lua/workflows
   integrations: lua/integrations
+  endpoints: lua/endpoints
   model_library: lua/models/lib
 
 reconciler:

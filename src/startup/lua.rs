@@ -189,16 +189,18 @@ pub fn build(settings: &Settings, handles: &HandleRegistry) -> anyhow::Result<Lu
     let library = load_configured(settings.lua.library.as_deref())?;
     let workflows = load_configured(settings.lua.workflows.as_deref())?;
     let integrations = load_configured(settings.lua.integrations.as_deref())?;
+    let endpoints = load_configured(settings.lua.endpoints.as_deref())?;
 
     tracing::info!(
-        "lua namespaces: [{}], library: [{}], workflow scripts: [{}], integration scripts: [{}]",
+        "lua namespaces: [{}], library: [{}], workflow scripts: [{}], integration scripts: [{}], endpoint scripts: [{}]",
         registry.namespaces().join(", "),
         library.keys().cloned().collect::<Vec<_>>().join(", "),
         workflows.keys().cloned().collect::<Vec<_>>().join(", "),
-        integrations.keys().cloned().collect::<Vec<_>>().join(", ")
+        integrations.keys().cloned().collect::<Vec<_>>().join(", "),
+        endpoints.keys().cloned().collect::<Vec<_>>().join(", ")
     );
 
-    assert_endpoint_targets(settings, &workflows)?;
+    assert_endpoint_targets(settings, &endpoints)?;
     assert_integration_targets(settings, &integrations)?;
 
     LuaEngine::new(
@@ -206,6 +208,7 @@ pub fn build(settings: &Settings, handles: &HandleRegistry) -> anyhow::Result<Lu
         library,
         workflows,
         integrations,
+        endpoints,
         settings.lua.clone(),
     )
     .map_err(|error| anyhow::anyhow!(error))
@@ -230,20 +233,20 @@ fn assert_integration_targets(
 
 fn assert_endpoint_targets(
     settings: &Settings,
-    workflows: &BTreeMap<String, String>,
+    endpoints: &BTreeMap<String, String>,
 ) -> anyhow::Result<()> {
     for endpoint in &settings.endpoints.routes {
         let LuaSource::Call { call, .. } = &endpoint.source else {
             continue;
         };
 
-        if !workflows.contains_key(call.script()) {
+        if !endpoints.contains_key(call.script()) {
             anyhow::bail!(
-                "endpoint `{} {}` calls unknown lua workflow script `{}`; available: [{}]",
+                "endpoint `{} {}` calls unknown lua endpoint script `{}`; available: [{}]",
                 endpoint.method,
                 endpoint.path,
                 call.script(),
-                workflows.keys().cloned().collect::<Vec<_>>().join(", ")
+                endpoints.keys().cloned().collect::<Vec<_>>().join(", ")
             );
         }
     }
@@ -265,6 +268,7 @@ mod tests {
             "config/lua/lib",
             "config/lua/workflows",
             "config/lua/integrations",
+            "config/lua/endpoints",
             "config/lua/models/lib",
             "config/lua/models/mqtt",
             "config/lua/models/home_assistant",

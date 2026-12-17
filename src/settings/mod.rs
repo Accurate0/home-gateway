@@ -2794,6 +2794,7 @@ devices:
             "lua/lib/",
             "lua/workflows/",
             "lua/integrations/",
+            "lua/endpoints/",
             "lua/models/lib/",
             "lua/models/mqtt/",
             "lua/models/home_assistant/",

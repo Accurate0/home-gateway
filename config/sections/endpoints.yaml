@@ -1,1 +1,5 @@
-routes: []
+routes:
+  - path: /presence
+    method: POST
+    scopes: ["workflow:write"]
+    call: presence.protect

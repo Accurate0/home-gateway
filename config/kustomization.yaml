@@ -75,6 +75,9 @@ configMapGenerator:
       - lua/workflows/purifier.lua
       - lua/workflows/reminders.lua
       - lua/workflows/small_switch.lua
+  - name: home-gateway-config-lua-endpoints
+    files:
+      - lua/endpoints/presence.lua
   - name: home-gateway-config-lua-integrations
     files:
       - lua/integrations/synergy.lua

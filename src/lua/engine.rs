@@ -44,11 +44,13 @@ pub struct LuaEngine {
     library: Arc<BTreeMap<String, Vec<u8>>>,
     workflows: Arc<BTreeMap<String, Vec<u8>>>,
     integrations: Arc<BTreeMap<String, Vec<u8>>>,
+    endpoints: Arc<BTreeMap<String, Vec<u8>>>,
     settings: LuaSettings,
 }
 
 const WORKFLOW_SCRIPT: &str = "workflow script";
 const INTEGRATION_SCRIPT: &str = "integration script";
+const ENDPOINT_SCRIPT: &str = "endpoint script";
 
 impl LuaEngine {
     pub fn new(
@@ -56,6 +58,7 @@ impl LuaEngine {
         library: BTreeMap<String, String>,
         workflows: BTreeMap<String, String>,
         integrations: BTreeMap<String, String>,
+        endpoints: BTreeMap<String, String>,
         settings: LuaSettings,
     ) -> Result<Self, String> {
         Ok(LuaEngine {
@@ -63,6 +66,7 @@ impl LuaEngine {
             library: Arc::new(precompile("library", library)?),
             workflows: Arc::new(precompile(WORKFLOW_SCRIPT, workflows)?),
             integrations: Arc::new(precompile(INTEGRATION_SCRIPT, integrations)?),
+            endpoints: Arc::new(precompile(ENDPOINT_SCRIPT, endpoints)?),
             settings,
         })
     }
@@ -80,7 +84,7 @@ impl LuaEngine {
         let lua = self.prepare(cx, vars).map_err(LuaError::from_mlua)?;
 
         match self
-            .eval_source(cx, &lua, source, Some(self.settings.timeout()))
+            .eval_source(cx, &lua, self.workflow_modules(), source, Some(self.settings.timeout()))
             .await?
         {
             LuaValue::Boolean(flag) => Ok(flag),
@@ -99,7 +103,7 @@ impl LuaEngine {
         declared: &BTreeMap<String, VarType>,
     ) -> Result<Node, LuaError> {
         let lua = self.prepare(cx, vars).map_err(LuaError::from_mlua)?;
-        let value = self.eval_source(cx, &lua, source, None).await?;
+        let value = self.eval_source(cx, &lua, self.workflow_modules(), source, None).await?;
 
         if declared.is_empty() {
             return Ok(Node::empty());
@@ -148,7 +152,7 @@ impl LuaEngine {
             .map_err(LuaError::from_mlua)?;
 
         let value = self
-            .eval_source(cx, &lua, source, Some(self.settings.timeout()))
+            .eval_source(cx, &lua, self.endpoint_modules(), source, Some(self.settings.timeout()))
             .await?;
 
         if value.is_nil() {
@@ -221,21 +225,31 @@ impl LuaEngine {
             .map(|_| ())
     }
 
+    fn workflow_modules(&self) -> Modules<'_> {
+        Modules {
+            kind: WORKFLOW_SCRIPT,
+            sources: &self.workflows,
+        }
+    }
+
+    fn endpoint_modules(&self) -> Modules<'_> {
+        Modules {
+            kind: ENDPOINT_SCRIPT,
+            sources: &self.endpoints,
+        }
+    }
+
     async fn eval_source(
         &self,
         cx: &LuaCallContext,
         lua: &Lua,
+        modules: Modules<'_>,
         source: &LuaSource,
         timeout: Option<Duration>,
     ) -> Result<LuaValue, LuaError> {
         match source {
             LuaSource::Script { script } => self.eval_in(cx, lua, script, timeout).await,
             LuaSource::Call { call, args } => {
-                let modules = Modules {
-                    kind: WORKFLOW_SCRIPT,
-                    sources: &self.workflows,
-                };
-
                 self.eval_call(cx, lua, modules, call, args, timeout).await
             }
         }

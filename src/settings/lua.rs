@@ -25,6 +25,8 @@ pub struct LuaSettings {
     #[serde(default)]
     pub integrations: Option<PathBuf>,
     #[serde(default)]
+    pub endpoints: Option<PathBuf>,
+    #[serde(default)]
     pub model_library: Option<PathBuf>,
 }
 
@@ -49,6 +51,7 @@ impl Default for LuaSettings {
             library: None,
             workflows: None,
             integrations: None,
+            endpoints: None,
             model_library: None,
         }
     }

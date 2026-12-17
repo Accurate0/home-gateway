@@ -38,7 +38,7 @@ api_keys:
       - "fuelwatch:read"
       - "environment:read"
   - name: unifi-ingest
-    scopes: ["ingest.unifi:write"]
+    scopes: ["ingest.unifi:write", "workflow:write"]
   - name: home-gateway-app
     scopes: ["ingest.home:write"]
   - name: home-ui
