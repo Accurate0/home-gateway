@@ -84,7 +84,13 @@ impl LuaEngine {
         let lua = self.prepare(cx, vars).map_err(LuaError::from_mlua)?;
 
         match self
-            .eval_source(cx, &lua, self.workflow_modules(), source, Some(self.settings.timeout()))
+            .eval_source(
+                cx,
+                &lua,
+                self.workflow_modules(),
+                source,
+                Some(self.settings.timeout()),
+            )
             .await?
         {
             LuaValue::Boolean(flag) => Ok(flag),
@@ -103,7 +109,9 @@ impl LuaEngine {
         declared: &BTreeMap<String, VarType>,
     ) -> Result<Node, LuaError> {
         let lua = self.prepare(cx, vars).map_err(LuaError::from_mlua)?;
-        let value = self.eval_source(cx, &lua, self.workflow_modules(), source, None).await?;
+        let value = self
+            .eval_source(cx, &lua, self.workflow_modules(), source, None)
+            .await?;
 
         if declared.is_empty() {
             return Ok(Node::empty());
@@ -152,7 +160,13 @@ impl LuaEngine {
             .map_err(LuaError::from_mlua)?;
 
         let value = self
-            .eval_source(cx, &lua, self.endpoint_modules(), source, Some(self.settings.timeout()))
+            .eval_source(
+                cx,
+                &lua,
+                self.endpoint_modules(),
+                source,
+                Some(self.settings.timeout()),
+            )
             .await?;
 
         if value.is_nil() {

@@ -974,7 +974,10 @@ mod tests {
         )
         .unwrap_err();
 
-        assert!(err.contains("can't declare the `control_switch` role"), "{err}");
+        assert!(
+            err.contains("can't declare the `control_switch` role"),
+            "{err}"
+        );
     }
 
     fn build_devices(yaml: &str) -> Result<DeviceRegistry, String> {

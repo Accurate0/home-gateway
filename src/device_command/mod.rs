@@ -86,9 +86,8 @@ pub async fn send(
                     service,
                     data: Map::new(),
                 },
-                Outbound::Json(payload) => serde_json::from_value(payload).map_err(|e| {
-                    DeviceCommandError::InvalidServiceCall(address.to_owned(), e)
-                })?,
+                Outbound::Json(payload) => serde_json::from_value(payload)
+                    .map_err(|e| DeviceCommandError::InvalidServiceCall(address.to_owned(), e))?,
             };
 
             let Some((domain, service)) = call.service.split_once('.') else {

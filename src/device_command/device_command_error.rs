@@ -15,7 +15,9 @@ pub enum DeviceCommandError {
         transport: Transport,
         role: DeviceRoleName,
     },
-    #[error("{0}: a home assistant command is a `domain.service` name or `{{ service, data }}`: {1}")]
+    #[error(
+        "{0}: a home assistant command is a `domain.service` name or `{{ service, data }}`: {1}"
+    )]
     InvalidServiceCall(String, serde_json::Error),
     #[error("home assistant is not configured")]
     HomeAssistantNotConfigured,
