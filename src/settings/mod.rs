@@ -969,13 +969,12 @@ mod tests {
     address: vacuum.robot
   model: roborock
   roles:
-    - type: light
-      config: { name: Robot Light }
+    - type: control_switch
 "#,
         )
         .unwrap_err();
 
-        assert!(err.contains("can't declare the `light` role"), "{err}");
+        assert!(err.contains("can't declare the `control_switch` role"), "{err}");
     }
 
     fn build_devices(yaml: &str) -> Result<DeviceRegistry, String> {
@@ -1684,8 +1683,8 @@ integrations:
         let watched: Vec<&String> = registry.watchdog_devices().map(|(key, _)| key).collect();
         assert_eq!(
             watched.len(),
-            20,
-            "every enabled device has a watchdog (25 configured, 2 disabled)"
+            21,
+            "every enabled device has a watchdog (26 configured, 2 disabled)"
         );
         for key in watched {
             assert!(

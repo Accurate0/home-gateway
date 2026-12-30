@@ -15,8 +15,8 @@ pub enum DeviceCommandError {
         transport: Transport,
         role: DeviceRoleName,
     },
-    #[error("{0}: home assistant commands are `domain.service` names, not payloads")]
-    PayloadForService(String),
+    #[error("{0}: a home assistant command is a `domain.service` name or `{{ service, data }}`: {1}")]
+    InvalidServiceCall(String, serde_json::Error),
     #[error("home assistant is not configured")]
     HomeAssistantNotConfigured,
     #[error("the esphome native api is not configured")]

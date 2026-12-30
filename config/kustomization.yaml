@@ -63,6 +63,7 @@ configMapGenerator:
   - name: home-gateway-config-lua-model-lib
     files:
       - lua/models/lib/esphome_light.lua
+      - lua/models/lib/home_assistant_light.lua
       - lua/models/lib/zigbee_light.lua
       - lua/models/lib/zigbee_switch.lua
   - name: home-gateway-config-lua-workflows
@@ -101,6 +102,7 @@ configMapGenerator:
   - name: home-gateway-config-lua-home-assistant
     files:
       - lua/models/home_assistant/media_player.lua
+      - lua/models/home_assistant/nanoleaf_a60.lua
       - lua/models/home_assistant/roborock.lua
   - name: home-gateway-config-lua-esphome-native-api
     files:

@@ -35,6 +35,7 @@ impl Transport {
                 Battery,
                 Door,
                 Environment,
+                Light,
                 Presence,
                 RobotVacuum,
                 MediaPlayer,

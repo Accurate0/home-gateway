@@ -34,3 +34,15 @@
   roles:
     - type: light
       config: { name: Living Room Floor Lamp }
+
+- id: light-a60-1
+  aliases: [entry-light-living-room]
+  state: enabled
+  room: living-room
+  transport:
+    type: home_assistant
+    address: light.living_room_entry_light
+  model: nanoleaf_a60
+  roles:
+    - type: light
+      config: { name: Living Room Entry Light }

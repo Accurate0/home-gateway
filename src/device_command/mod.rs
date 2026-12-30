@@ -10,13 +10,22 @@ pub use command_targets::CommandTargets;
 pub use device_command_error::DeviceCommandError;
 pub use outbound::Outbound;
 
-use serde_json::json;
+use serde::Deserialize;
+use serde_json::{Map, Value};
 
 use crate::decoding::DeviceRoleName;
 use crate::device_registry::{DeviceRegistry, Transport};
 use crate::integrations::esphome::EsphomeDomain;
 use crate::integrations::home_assistant::HomeAssistantError;
 use crate::integrations::mqtt::{MqttProtocol, TopicVars};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ServiceCall {
+    service: String,
+    #[serde(default)]
+    data: Map<String, Value>,
+}
 
 pub async fn send(
     targets: &CommandTargets<'_>,
@@ -68,20 +77,29 @@ pub async fn send(
             }
         }
         Transport::HomeAssistant => {
-            let Outbound::Text(service) = outbound else {
-                return Err(DeviceCommandError::PayloadForService(address.to_owned()));
-            };
-
             let home_assistant = targets
                 .home_assistant
                 .ok_or(DeviceCommandError::HomeAssistantNotConfigured)?;
 
-            let Some((domain, service)) = service.split_once('.') else {
-                return Err(HomeAssistantError::InvalidService(service).into());
+            let call = match outbound {
+                Outbound::Text(service) => ServiceCall {
+                    service,
+                    data: Map::new(),
+                },
+                Outbound::Json(payload) => serde_json::from_value(payload).map_err(|e| {
+                    DeviceCommandError::InvalidServiceCall(address.to_owned(), e)
+                })?,
             };
 
+            let Some((domain, service)) = call.service.split_once('.') else {
+                return Err(HomeAssistantError::InvalidService(call.service).into());
+            };
+
+            let mut data = call.data;
+            data.insert("entity_id".to_owned(), Value::String(address.to_owned()));
+
             home_assistant
-                .call_service(domain, service, json!({ "entity_id": address }))
+                .call_service(domain, service, Value::Object(data))
                 .await?;
         }
         Transport::Tuya => {
