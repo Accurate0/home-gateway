@@ -68,7 +68,7 @@ return {
 	["paused at night raises the floor lamp"] = function()
 		stub({ state = "paused", period = "night" })
 
-		movie.playback(SETTINGS)
+		movie.paused(SETTINGS)
 
 		test.eq(sun.is.calls, { { "night", "-30m" } })
 		test.eq(light.set.calls, { { FLOOR_LAMP, { state = "SET_BRIGHTNESS", value = 190 } } })
@@ -77,7 +77,7 @@ return {
 	["paused by day leaves the lamps off"] = function()
 		stub({ state = "paused", period = "day" })
 
-		movie.playback(SETTINGS)
+		movie.paused(SETTINGS)
 
 		test.eq(light.set.calls, {})
 	end,

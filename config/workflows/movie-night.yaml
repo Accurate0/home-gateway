@@ -8,13 +8,34 @@
       - Living room TV
       - Google TV Streamer
     item_type: Movie
+  when: { not: { type: var, var: event.state, op: eq, value: paused } }
   modes: [home, guest]
   run:
     - type: lua
       call: movie.playback
       returns: {}
       args:
-        - pause_brightness: 190
-          fade_rate: 13
+        - fade_rate: 13
           sunset_offset: -30m
           purifier_lock_hours: 4
+
+- name: Living room movie paused
+  slug: living-room-movie-paused
+  group: Living Room
+  tags: [living-room]
+  on:
+    type: jellyfin
+    state: paused
+    devices:
+      - Living room TV
+      - Google TV Streamer
+    item_type: Movie
+  delay: 2s
+  modes: [home, guest]
+  run:
+    - type: lua
+      call: movie.paused
+      returns: {}
+      args:
+        - pause_brightness: 190
+          sunset_offset: -30m

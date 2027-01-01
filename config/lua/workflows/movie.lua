@@ -32,7 +32,9 @@ local function dark(settings)
 	return false
 end
 
-local function paused(settings)
+function movie.paused(settings)
+	gw.log("movie paused: " .. event.item)
+
 	if not dark(settings) then
 		return
 	end
@@ -76,7 +78,6 @@ end
 local handlers = {
 	started = lights_off,
 	resumed = lights_off,
-	paused = paused,
 	stopped = stopped,
 }
 

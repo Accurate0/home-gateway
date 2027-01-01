@@ -3,4 +3,8 @@ source: src/workflows/plan.rs
 expression: out
 ---
 # Living room movie night  (on: jellyfin(Living room TV, Google TV Streamer))
+  when: not(event.state Eq "paused")
   lua: lua(call movie.playback) -> []
+
+# Living room movie paused  (on: jellyfin(Living room TV, Google TV Streamer) -> paused)
+  lua: lua(call movie.paused) -> []
