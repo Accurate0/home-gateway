@@ -3,8 +3,14 @@ local movie = test.load("workflows/movie")
 local FLOOR_LAMP = "floor-lamp-living-room"
 local TABLE_LAMP = "living-room-table-lamp"
 local OCCUPANCY_TAG = "living-room-occupancy"
+local PURIFIER = "living-room-purifier"
 
-local SETTINGS = { pause_brightness = 190, fade_rate = 13, sunset_offset = "-30m" }
+local SETTINGS = {
+	pause_brightness = 190,
+	fade_rate = 13,
+	sunset_offset = "-30m",
+	purifier_lock_hours = 4,
+}
 
 local function stub(options)
 	event = { state = options.state, item = "Film" }
@@ -27,6 +33,21 @@ local function stub(options)
 			return (options.lit or {})[device] == true
 		end,
 		set = test.spy(),
+	}
+
+	air_purifier = {
+		state = function()
+			return options.purifier
+		end,
+		command = test.spy(),
+	}
+
+	device_lock = {
+		state = function()
+			return options.lock
+		end,
+		lock = test.spy(),
+		unlock = test.spy(),
 	}
 end
 
@@ -81,5 +102,31 @@ return {
 
 		test.eq(workflow.set_enabled.calls, { { OCCUPANCY_TAG, "ENABLED" } })
 		test.eq(light.set.calls, {})
+	end,
+
+	["started quiets and locks the purifier"] = function()
+		stub({ state = "started", period = "day", purifier = { on = true, mode = "auto", display = true } })
+
+		movie.playback(SETTINGS)
+
+		test.eq(air_purifier.command.calls, {
+			{ PURIFIER, { command = "set_mode", mode = "sleep" } },
+			{ PURIFIER, { command = "set_display", on = false } },
+		})
+		test.eq(device_lock.lock.calls, { { PURIFIER, 4 * 60 * 60 } })
+	end,
+
+	["stopped by day still releases the purifier"] = function()
+		stub({
+			state = "stopped",
+			period = "day",
+			purifier = { on = true, mode = "sleep", display = false },
+			lock = { source = "manual" },
+		})
+
+		movie.playback(SETTINGS)
+
+		test.eq(device_lock.unlock.calls, { { PURIFIER } })
+		test.eq(air_purifier.command.calls, { { PURIFIER, { command = "set_mode", mode = "auto" } } })
 	end,
 }

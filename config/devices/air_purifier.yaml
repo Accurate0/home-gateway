@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../schemas/devices.schema.json
 - id: purifier-core300s-1
-  aliases: [bedroom-purifier]
+  aliases: [living-room-purifier]
   state: enabled
-  room: bedroom
+  room: living-room
   transport:
     type: esphome_native_api
     address: levoit-core300s-livingroom.iot
@@ -10,5 +10,5 @@
   roles:
     - type: air_purifier
       config:
-        name: Bedroom Purifier
+        name: Living Room Purifier
         lock: { physical: 6h, excluded: [display] }

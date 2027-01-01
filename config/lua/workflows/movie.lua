@@ -1,13 +1,15 @@
 local lights = gw.lib("lights")
+local purifier = gw.lib("purifier")
 
 local movie = {}
 
+local PURIFIER = "living-room-purifier"
 local FLOOR_LAMP = "floor-lamp-living-room"
 local TABLE_LAMP = "living-room-table-lamp"
 local OCCUPANCY_TAG = "living-room-occupancy"
 local TABLE_LAMP_DELAY = 5
 
-local function lights_off()
+local function lights_off(settings)
 	workflow.step("occupancy", function()
 		workflow.set_enabled(OCCUPANCY_TAG, "DISABLED")
 	end, OCCUPANCY_TAG)
@@ -15,6 +17,10 @@ local function lights_off()
 	workflow.step("lights_off", function()
 		lights.all({ FLOOR_LAMP, TABLE_LAMP }, "OFF")
 	end)
+
+	workflow.step("purifier_quiet", function()
+		purifier.quiet(PURIFIER, settings.purifier_lock_hours)
+	end, PURIFIER)
 end
 
 local function dark(settings)
@@ -40,6 +46,10 @@ local function stopped(settings)
 	workflow.step("occupancy", function()
 		workflow.set_enabled(OCCUPANCY_TAG, "ENABLED")
 	end, OCCUPANCY_TAG)
+
+	workflow.step("purifier_restore", function()
+		purifier.release(PURIFIER)
+	end, PURIFIER)
 
 	if not dark(settings) then
 		return
